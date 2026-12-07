@@ -1,32 +1,38 @@
-# Nombre del workflow: aparece en la pestaña Actions de GitHub
+
+# Nombre del workflow
 name: CI - Pull Request
 
-# EVENTO: qué acción en el repositorio activa este workflow
-# (En el Paso 3 de la práctica agregarás también el evento push)
+# Eventos que activan el pipeline
 on:
   pull_request:
-    branches: [ "master" ]
+    branches: ["main"]
+  push:
+    branches: ["main"]
 
-# JOBS: trabajos que se ejecutan cuando ocurre el evento
+# Trabajos que ejecutará el pipeline
 jobs:
-  build:                        # identificador interno del job
-    name: Build y pruebas       # nombre visible del job
-    runs-on: ubuntu-latest      # RUNNER: máquina virtual que ejecuta el job
+  build:
+    name: Build y pruebas
+    runs-on: ubuntu-latest
 
-    # STEPS: pasos en orden; si uno falla, el job se detiene
+    # Pasos del pipeline
     steps:
+      # Descargar el código del repositorio
       - name: Descargar el código
-        uses: actions/checkout@v4          # action del Marketplace
+        uses: actions/checkout@v4
 
+      # Configurar Python
       - name: Configurar Python
-        uses: actions/setup-python@v5      # action del Marketplace
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      # Instalar dependencias
       - name: Instalar dependencias
         run: |
           python -m pip install --upgrade pip
           pip install pytest
 
+      # Ejecutar pruebas automáticas
       - name: Ejecutar pruebas
         run: pytest -v
