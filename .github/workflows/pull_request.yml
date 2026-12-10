@@ -1,4 +1,5 @@
-﻿name: CI-CD - Evaluacion 3
+﻿
+name: CI-CD - Evaluacion 3
 
 on:
   pull_request:
@@ -7,7 +8,7 @@ on:
     branches: ["main"]
 
 permissions:
-  contents: read
+  contents: write
   security-events: write
   pages: write
   id-token: write
@@ -76,6 +77,27 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Publicar sitio
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Registrar despliegue DORA
+        env:
+          DEPLOY_RESULTADO: success
+        run: python scripts/record_deployment.py
+
+      - name: Guardar registro DORA en GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/despliegues.csv
+          git diff --cached --quiet || git commit -m "chore: registra despliegue DORA"
+          git push origin HEAD:main
