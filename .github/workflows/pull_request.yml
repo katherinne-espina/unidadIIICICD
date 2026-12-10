@@ -1,38 +1,79 @@
+﻿name: CI-CD - Evaluacion 3
 
-# Nombre del workflow
-name: CI - Pull Request
-
-# Eventos que activan el pipeline
 on:
   pull_request:
     branches: ["main"]
   push:
     branches: ["main"]
 
-# Trabajos que ejecutará el pipeline
+permissions:
+  contents: read
+  security-events: write
+  pages: write
+  id-token: write
+
 jobs:
-  build:
-    name: Build y pruebas
+  pruebas:
+    name: Pruebas automatizadas
     runs-on: ubuntu-latest
 
-    # Pasos del pipeline
     steps:
-      # Descargar el código del repositorio
-      - name: Descargar el código
+      - name: Descargar codigo
         uses: actions/checkout@v4
 
-      # Configurar Python
       - name: Configurar Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      # Instalar dependencias
       - name: Instalar dependencias
         run: |
           python -m pip install --upgrade pip
           pip install pytest
 
-      # Ejecutar pruebas automáticas
       - name: Ejecutar pruebas
         run: pytest -v
+
+  seguridad:
+    name: Analisis de seguridad CodeQL
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Inicializar CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: python
+          build-mode: none
+          queries: security-extended
+
+      - name: Analizar codigo
+        uses: github/codeql-action/analyze@v3
+
+  despliegue:
+    name: Despliegue en GitHub Pages
+    needs: [pruebas, seguridad]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Preparar archivos del sitio
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Publicar sitio
+        id: deployment
+        uses: actions/deploy-pages@v4
