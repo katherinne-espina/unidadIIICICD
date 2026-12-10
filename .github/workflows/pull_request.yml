@@ -16,7 +16,6 @@ jobs:
   pruebas:
     name: Pruebas automatizadas
     runs-on: ubuntu-latest
-
     steps:
       - name: Descargar codigo
         uses: actions/checkout@v4
@@ -37,7 +36,6 @@ jobs:
   seguridad:
     name: Analisis de seguridad CodeQL
     runs-on: ubuntu-latest
-
     steps:
       - name: Descargar codigo
         uses: actions/checkout@v4
@@ -52,16 +50,11 @@ jobs:
       - name: Analizar codigo
         uses: github/codeql-action/analyze@v4
 
-  despliegue:
-    name: Despliegue en GitHub Pages
+  preparar-sitio:
+    name: Preparar sitio y cargar artefacto
     needs: [pruebas, seguridad]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
       - name: Descargar codigo
         uses: actions/checkout@v4
@@ -69,12 +62,20 @@ jobs:
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Preparar archivos del sitio
+      - name: Cargar artefacto del sitio
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
+  despliegue:
+    name: Despliegue en GitHub Pages
+    needs: preparar-sitio
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Publicar sitio
         id: deployment
         uses: actions/deploy-pages@v4
-
